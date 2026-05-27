@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>김유정역 레일바이크 방명록</title>
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Gaegu', cursive;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #0a1628 0%, #1a2d4a 40%, #1a2a1a 100%);
+      overflow-x: hidden;
+    }
+    .stars-bg {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(1px 1px at 10% 8%,  rgba(255,255,255,0.9) 0%, transparent 100%),
+        radial-gradient(2px 2px at 25% 15%, rgba(255,255,255,0.7) 0%, transparent 100%),
+        radial-gradient(1px 1px at 40% 5%,  rgba(255,255,255,0.8) 0%, transparent 100%),
+        radial-gradient(1px 1px at 55% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+        radial-gradient(2px 2px at 70% 10%, rgba(255,255,255,0.9) 0%, transparent 100%),
+        radial-gradient(1px 1px at 85% 18%, rgba(255,255,255,0.7) 0%, transparent 100%),
+        radial-gradient(1px 1px at 15% 30%, rgba(255,255,255,0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 60% 35%, rgba(255,255,255,0.6) 0%, transparent 100%),
+        radial-gradient(2px 2px at 80% 28%, rgba(255,255,255,0.7) 0%, transparent 100%),
+        radial-gradient(1px 1px at 92% 40%, rgba(255,255,255,0.5) 0%, transparent 100%);
+    }
+    .content { position: relative; z-index: 1; padding: 20px; max-width: 480px; margin: 0 auto; }
+
+    /* 헤더 */
+    header { text-align: center; padding: 28px 0 16px; }
+    .train-deco { font-size: 2.4rem; margin: 6px 0; }
+    .header-card {
+      background: rgba(0,0,0,0.45); border: 2px solid rgba(255,209,102,0.4);
+      border-radius: 24px; padding: 18px; backdrop-filter: blur(6px);
+    }
+    header h1 { font-size: 1.85rem; color: #FFD166; text-shadow: 0 0 20px rgba(255,209,102,0.5); }
+    header p  { font-size: 1.05rem; color: #c8e8ff; margin-top: 6px; }
+
+    /* 날씨 배지 */
+    #weatherBadge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.12); border: 1.5px solid rgba(200,232,255,0.3);
+      border-radius: 20px; padding: 6px 14px; margin-top: 10px;
+      font-size: 0.95rem; color: #c8e8ff;
+    }
+
+    /* 섹션 */
+    .section {
+      background: rgba(255,255,255,0.08); border: 1.5px solid rgba(200,232,255,0.2);
+      border-radius: 20px; padding: 20px; margin: 14px 0; backdrop-filter: blur(8px);
+    }
+    .section h2 { font-size: 1.2rem; color: #FFD166; margin-bottom: 14px; }
+
+    /* 캐릭터 */
+    .char-grid { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .char-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: rgba(255,255,255,0.08); border: 2px solid rgba(200,232,255,0.2);
+      border-radius: 14px; padding: 10px 12px; cursor: pointer;
+      font-family: 'Gaegu', cursive; transition: all 0.2s;
+    }
+    .char-btn .emoji { font-size: 2rem; line-height: 1; }
+    .char-btn .label { font-size: 0.82rem; color: #c8e8ff; }
+    .char-btn:hover { border-color: #FFD166; background: rgba(255,209,102,0.15); transform: scale(1.08); }
+    .char-btn.active { border-color: #FFD166; background: rgba(255,209,102,0.2); }
+    .char-btn.active .label { color: #FFD166; font-weight: 700; }
+
+    /* 사진 업로드 */
+    .photo-upload-area {
+      border: 2px dashed rgba(200,232,255,0.35); border-radius: 16px;
+      padding: 20px; text-align: center; cursor: pointer;
+      transition: all 0.2s; position: relative;
+    }
+    .photo-upload-area:hover { border-color: #FFD166; background: rgba(255,209,102,0.08); }
+    .photo-upload-area input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .photo-upload-area .icon { font-size: 2rem; }
+    .photo-upload-area p { color: rgba(200,232,255,0.7); font-size: 0.95rem; margin-top: 6px; }
+    .photo-upload-area .sub { font-size: 0.8rem; color: rgba(200,232,255,0.4); margin-top: 3px; }
+    #previewWrap { margin-top: 12px; display: none; position: relative; }
+    #previewImg { width: 100%; border-radius: 14px; max-height: 220px; object-fit: cover; display: block; }
+    .remove-photo {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(0,0,0,0.6); color: white; border: none;
+      border-radius: 50%; width: 30px; height: 30px; font-size: 1rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* 입력 필드 */
+    input[type=text], textarea {
+      width: 100%; padding: 12px 16px;
+      background: rgba(255,255,255,0.1); border: 2px solid rgba(200,232,255,0.25);
+      border-radius: 14px; color: white;
+      font-family: 'Gaegu', cursive; font-size: 1.1rem; outline: none; transition: border-color 0.2s;
+    }
+    input[type=text]::placeholder, textarea::placeholder { color: rgba(200,232,255,0.5); }
+    input[type=text]:focus, textarea:focus { border-color: #FFD166; background: rgba(255,255,255,0.15); }
+    textarea { height: 100px; resize: none; margin-top: 2px; }
+
+    /* 별점 */
+    .stars { font-size: 2rem; cursor: pointer; letter-spacing: 4px; margin: 10px 0 4px; display: block; }
+    .star { color: rgba(255,255,255,0.2); transition: color 0.15s; }
+    .star.on { color: #FFD166; text-shadow: 0 0 8px rgba(255,209,102,0.6); }
+
+    /* 해시태그 입력 */
+    .hashtag-inputs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .hashtag-input-wrap { position: relative; }
+    .hashtag-input-wrap span {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: #FFD166; font-size: 1.1rem; pointer-events: none;
+    }
+    .hashtag-input-wrap input {
+      padding-left: 30px !important;
+    }
+
+    /* 추천 해시태그 버블 */
+    .hashtag-recommend { margin-top: 4px; }
+    .recommend-label { font-size: 0.85rem; color: rgba(200,232,255,0.6); margin-bottom: 8px; }
+    .recommend-label .weather-icon { margin-right: 4px; }
+    .bubble-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bubble {
+      background: rgba(255,209,102,0.15); border: 1.5px solid rgba(255,209,102,0.4);
+      border-radius: 20px; padding: 6px 14px;
+      font-size: 0.92rem; color: #FFD166; cursor: pointer;
+      transition: all 0.18s; white-space: nowrap;
+    }
+    .bubble:hover { background: rgba(255,209,102,0.3); transform: scale(1.05); }
+    .bubble:active { transform: scale(0.97); }
+
+    /* 제출 버튼 */
+    .submit-btn {
+      width: 100%; padding: 14px;
+      background: linear-gradient(90deg, #FFD166, #e8a020);
+      color: #1a1a2e; border: none; border-radius: 16px;
+      font-size: 1.2rem; font-family: 'Gaegu', cursive;
+      cursor: pointer; margin-top: 10px; font-weight: 700;
+      box-shadow: 0 4px 16px rgba(255,209,102,0.3); transition: opacity 0.2s;
+    }
+    .submit-btn:hover { opacity: 0.85; }
+
+    /* 방명록 목록 */
+    .entry { padding: 16px 0; border-bottom: 1px dashed rgba(200,232,255,0.2); }
+    .entry:last-child { border-bottom: none; }
+    .entry-top { display: flex; gap: 12px; align-items: flex-start; }
+    .avatar { font-size: 2.2rem; line-height: 1; flex-shrink: 0; }
+    .entry-body { flex: 1; }
+    .entry-nick { font-size: 1.05rem; color: #FFD166; font-weight: 700; }
+    .entry-char-label { font-size: 0.82rem; color: #98C1D9; }
+    .entry-stars-disp { font-size: 0.95rem; color: #FFD166; }
+    .entry-msg { font-size: 1rem; color: #e0f0ff; margin-top: 4px; line-height: 1.5; }
+    .entry-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .entry-tag {
+      background: rgba(152,193,217,0.2); border: 1px solid rgba(152,193,217,0.4);
+      border-radius: 12px; padding: 3px 10px; font-size: 0.85rem; color: #98C1D9;
+    }
+    .entry-photo {
+      margin-top: 10px; width: 100%; border-radius: 12px;
+      max-height: 200px; object-fit: cover; display: block;
+      border: 1.5px solid rgba(200,232,255,0.2);
+    }
+    .entry-date { font-size: 0.82rem; color: rgba(200,232,255,0.45); margin-top: 6px; }
+    .empty { text-align: center; color: rgba(200,232,255,0.5); padding: 20px 0; font-size: 1rem; }
+
+    footer { text-align: center; padding: 20px 0 30px; color: rgba(106,138,106,0.6); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<div class="stars-bg"></div>
+<div class="content">
+
+  <header>
+    <div class="train-deco">🚂</div>
+    <div class="header-card">
+      <h1>김유정역 레일바이크</h1>
+      <p>낭만열차에서 추억을 남겨봐요 ✨</p>
+      <div id="weatherBadge">🌤️ 날씨 확인 중...</div>
+    </div>
+  </header>
+
+  <!-- 캐릭터 선택 -->
+  <div class="section">
+    <h2>🐾 내 캐릭터 고르기</h2>
+    <div class="char-grid" id="charGrid">
+      <button class="char-btn active" data-char="🐶" data-name="강아지"><span class="emoji">🐶</span><span class="label">강아지</span></button>
+      <button class="char-btn" data-char="🐰" data-name="토끼"><span class="emoji">🐰</span><span class="label">토끼</span></button>
+      <button class="char-btn" data-char="🐱" data-name="고양이"><span class="emoji">🐱</span><span class="label">고양이</span></button>
+      <button class="char-btn" data-char="🐨" data-name="코알라"><span class="emoji">🐨</span><span class="label">코알라</span></button>
+      <button class="char-btn" data-char="🐼" data-name="판다"><span class="emoji">🐼</span><span class="label">판다</span></button>
+      <button class="char-btn" data-char="🦊" data-name="여우"><span class="emoji">🦊</span><span class="label">여우</span></button>
+      <button class="char-btn" data-char="🐻" data-name="곰"><span class="emoji">🐻</span><span class="label">곰</span></button>
+    </div>
+  </div>
+
+  <!-- 방명록 작성 -->
+  <div class="section">
+    <h2>✏️ 방명록 쓰기</h2>
+
+    <!-- 닉네임 -->
+    <input type="text" id="nickInput" placeholder="닉네임을 입력하세요" maxlength="12" style="margin-bottom:10px;">
+
+    <!-- 별점 -->
+    <div class="stars" id="starRow">
+      <span class="star on" data-i="1">★</span>
+      <span class="star on" data-i="2">★</span>
+      <span class="star on" data-i="3">★</span>
+      <span class="star"    data-i="4">★</span>
+      <span class="star"    data-i="5">★</span>
+    </div>
+
+    <!-- 메시지 -->
+    <textarea id="msgInput" placeholder="오늘 레일바이크는 어떠셨나요? 🌿"></textarea>
+
+    <!-- 사진 업로드 -->
+    <div style="margin-top:12px;">
+      <div class="photo-upload-area" id="uploadArea">
+        <input type="file" id="photoInput" accept="image/*">
+        <div class="icon">📷</div>
+        <p>사진을 추가해보세요</p>
+        <div class="sub">탭해서 갤러리 선택 또는 카메라 촬영</div>
+      </div>
+      <div id="previewWrap">
+        <img id="previewImg" src="" alt="미리보기">
+        <button class="remove-photo" onclick="removePhoto()">✕</button>
+      </div>
+    </div>
+
+    <!-- 해시태그 입력 3칸 -->
+    <div style="margin-top:14px; margin-bottom:6px;">
+      <div style="font-size:1rem; color:#FFD166; margin-bottom:8px;">🏷️ 해시태그 (최대 3개)</div>
+      <div class="hashtag-inputs">
+        <div class="hashtag-input-wrap"><span>#</span><input type="text" id="tag1" placeholder="해시태그 1" maxlength="15"></div>
+        <div class="hashtag-input-wrap"><span>#</span><input type="text" id="tag2" placeholder="해시태그 2" maxlength="15"></div>
+        <div class="hashtag-input-wrap"><span>#</span><input type="text" id="tag3" placeholder="해시태그 3" maxlength="15"></div>
+      </div>
+
+      <!-- 추천 해시태그 버블 -->
+      <div class="hashtag-recommend">
+        <div class="recommend-label"><span class="weather-icon" id="recommendIcon">✨</span><span id="recommendLabel">추천 해시태그</span></div>
+        <div class="bubble-wrap" id="bubbleWrap"></div>
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="submitEntry()">방명록 남기기 🎉</button>
+  </div>
+
+  <!-- 방명록 목록 -->
+  <div class="section">
+    <h2>📖 방명록 모아보기</h2>
+    <div id="entryList"><p class="empty">아직 방명록이 없어요. 첫 번째 주인공이 되어봐요! 🌟</p></div>
+  </div>
+
+  <footer>🚂 Gimyujeong Station Rail Bike · Romantic Train</footer>
+</div>
+
+<script>
+  // ── 해시태그 데이터
+  const HASHTAGS = {
+    clear:  { icon:'☀️', label:'맑은 날 추천', tags:['바람최고','햇살눈부셔','선글라스필수','하늘맑음','구름한점없음','완벽한날씨'] },
+    cloudy: { icon:'☁️', label:'흐린 날 추천', tags:['구름낀날도좋아','차가운공기','몽환적분위기','흐려도행복','구름바다','감성충만'] },
+    rain:   { icon:'🌧️', label:'비 오는 날 추천', tags:['비와도좋았다','쫄딱젖음','우비필수','빗소리ASMR','비냄새좋아','낭만적인비'] },
+    snow:   { icon:'❄️', label:'눈 오는 날 추천', tags:['눈속레일바이크','설국열차','눈꽃세상','하얀세상','눈사람만들기','겨울왕국'] },
+    spring: { icon:'🌸', label:'봄 시즌 추천',  tags:['벚꽃엔딩','봄바람살랑','꽃길만걷자','봄이왔다','꽃향기가득','피크닉감성'] },
+    summer: { icon:'🌻', label:'여름 시즌 추천', tags:['여름바람시원해','초록초록','땀흘려도좋아','여름레일바이크','시원한바람','자연속힐링'] },
+    fall:   { icon:'🍂', label:'가을 시즌 추천', tags:['단풍이미쳤다','가을바람','코끝이시려','겨울에또올게','낙엽밟는소리','가을감성'] },
+    winter: { icon:'🧣', label:'겨울 시즌 추천', tags:['손시려죽겠다','겨울라이드','핫초코급해','입김나옴','꽁꽁얼어도행복','겨울낭만'] },
+  };
+
+  let currentHashtags = [];
+
+  function getSeason() {
+    const m = new Date().getMonth() + 1;
+    if (m >= 3 && m <= 5)  return 'spring';
+    if (m >= 6 && m <= 8)  return 'summer';
+    if (m >= 9 && m <= 11) return 'fall';
+    return 'winter';
+  }
+
+  function getWeatherType(code) {
+    if ([0,1].includes(code))                        return 'clear';
+    if ([2,3].includes(code))                        return 'cloudy';
+    if ([51,53,55,61,63,65,80,81,82].includes(code)) return 'rain';
+    if ([71,73,75,77,85,86].includes(code))          return 'snow';
+    return null;
+  }
+
+  function renderBubbles(key) {
+    const data = HASHTAGS[key];
+    if (!data) return;
+    currentHashtags = data.tags;
+    document.getElementById('recommendIcon').textContent  = data.icon;
+    document.getElementById('recommendLabel').textContent = data.label;
+    const wrap = document.getElementById('bubbleWrap');
+    wrap.innerHTML = data.tags.map(t =>
+      `<button class="bubble" onclick="fillTag('#${t}')">#${t}</button>`
+    ).join('');
+  }
+
+  function fillTag(tag) {
+    const inputs = ['tag1','tag2','tag3'];
+    const clean = tag.replace('#','');
+    for (const id of inputs) {
+      const el = document.getElementById(id);
+      if (!el.value) { el.value = clean; return; }
+    }
+    // 이미 꽉 찼으면 마지막에 덮어쓰기
+    document.getElementById('tag3').value = clean;
+  }
+
+  // 날씨 API (Open-Meteo, 무료 키 불필요)
+  async function loadWeather() {
+    const season = getSeason();
+    const badge  = document.getElementById('weatherBadge');
+
+    if (!navigator.geolocation) {
+      renderBubbles(season); return;
+    }
+
+    navigator.geolocation.getCurrentPosition(async pos => {
+      try {
+        const { latitude: lat, longitude: lon } = pos.coords;
+        const res  = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+        const data = await res.json();
+        const code = data.current_weather.weathercode;
+        const temp = Math.round(data.current_weather.temperature);
+        const wType = getWeatherType(code);
+
+        const weatherNames = { clear:'맑음', cloudy:'흐림', rain:'비', snow:'눈' };
+        const weatherEmoji = { clear:'☀️', cloudy:'☁️', rain:'🌧️', snow:'❄️' };
+
+        let displayKey = wType || season;
+        const wLabel = wType ? weatherNames[wType] : { spring:'봄', summer:'여름', fall:'가을', winter:'겨울' }[season];
+        const wEmoji = wType ? weatherEmoji[wType] : HASHTAGS[season].icon;
+
+        badge.innerHTML = `${wEmoji} 현재 ${wLabel} · ${temp}°C`;
+        renderBubbles(displayKey);
+
+        // 계절 추천도 병합해서 보여주기 (날씨와 다를 때)
+        if (wType && wType !== season) {
+          const seasonData = HASHTAGS[season];
+          const extra = seasonData.tags.slice(0,3);
+          const wrap = document.getElementById('bubbleWrap');
+          extra.forEach(t => {
+            const btn = document.createElement('button');
+            btn.className = 'bubble';
+            btn.style.borderColor = 'rgba(152,193,217,0.4)';
+            btn.style.color = '#98C1D9';
+            btn.style.background = 'rgba(152,193,217,0.1)';
+            btn.textContent = '#' + t;
+            btn.onclick = () => fillTag('#' + t);
+            wrap.appendChild(btn);
+          });
+        }
+
+      } catch(e) {
+        renderBubbles(season);
+        badge.innerHTML = HASHTAGS[season].icon + ' ' + {spring:'봄',summer:'여름',fall:'가을',winter:'겨울'}[season];
+      }
+    }, () => {
+      renderBubbles(season);
+      badge.innerHTML = HASHTAGS[season].icon + ' 위치 사용 불가 (계절 기준 추천)';
+    });
+  }
+
+  loadWeather();
+
+  // ── 캐릭터 선택
+  let selectedChar = '🐶', selectedCharName = '강아지', selectedStar = 3, photoData = null;
+
+  document.getElementById('charGrid').addEventListener('click', e => {
+    const btn = e.target.closest('.char-btn');
+    if (!btn) return;
+    document.querySelectorAll('.char-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedChar = btn.dataset.char;
+    selectedCharName = btn.dataset.name;
+  });
+
+  // ── 별점
+  document.querySelectorAll('.star').forEach(s => {
+    s.addEventListener('click', () => {
+      selectedStar = +s.dataset.i;
+      document.querySelectorAll('.star').forEach(st => st.classList.toggle('on', +st.dataset.i <= selectedStar));
+    });
+  });
+
+  // ── 사진 업로드
+  document.getElementById('photoInput').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      photoData = ev.target.result;
+      document.getElementById('previewImg').src = photoData;
+      document.getElementById('previewWrap').style.display = 'block';
+      document.getElementById('uploadArea').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function removePhoto() {
+    photoData = null;
+    document.getElementById('photoInput').value = '';
+    document.getElementById('previewWrap').style.display = 'none';
+    document.getElementById('uploadArea').style.display = 'block';
+  }
+
+  // ── 방명록 제출
+  let entries = JSON.parse(localStorage.getItem('railbike_entries') || '[]');
+  renderEntries();
+
+  function submitEntry() {
+    const nick = document.getElementById('nickInput').value.trim();
+    const msg  = document.getElementById('msgInput').value.trim();
+    if (!nick || !msg) { alert('닉네임과 메시지를 입력해주세요 😊'); return; }
+
+    const tags = ['tag1','tag2','tag3']
+      .map(id => document.getElementById(id).value.trim())
+      .filter(t => t)
+      .map(t => t.startsWith('#') ? t : '#' + t);
+
+    const entry = { char: selectedChar, charName: selectedCharName, nick, star: selectedStar, msg, tags, photo: photoData, date: new Date().toLocaleDateString('ko-KR') };
+    entries.unshift(entry);
+
+    try {
+      localStorage.setItem('railbike_entries', JSON.stringify(entries));
+    } catch(e) {
+      entry.photo = null;
+      localStorage.setItem('railbike_entries', JSON.stringify(entries));
+    }
+
+    document.getElementById('nickInput').value = '';
+    document.getElementById('msgInput').value  = '';
+    ['tag1','tag2','tag3'].forEach(id => document.getElementById(id).value = '');
+    removePhoto();
+    renderEntries();
+    alert('방명록이 등록됐어요! 🎉');
+  }
+
+  function renderEntries() {
+    const list = document.getElementById('entryList');
+    if (!entries.length) {
+      list.innerHTML = '<p class="empty">아직 방명록이 없어요. 첫 번째 주인공이 되어봐요! 🌟</p>';
+      return;
+    }
+    list.innerHTML = entries.map(e => `
+      <div class="entry">
+        <div class="entry-top">
+          <div class="avatar">${e.char}</div>
+          <div class="entry-body">
+            <div class="entry-nick">${e.nick} <span class="entry-char-label">${e.charName||''}</span> <span class="entry-stars-disp">${'★'.repeat(e.star)}${'☆'.repeat(5-e.star)}</span></div>
+            <div class="entry-msg">${e.msg}</div>
+          </div>
+        </div>
+        ${(e.tags && e.tags.length) ? `<div class="entry-tags">${e.tags.map(t=>`<span class="entry-tag">${t}</span>`).join('')}</div>` : ''}
+        ${e.photo ? `<img class="entry-photo" src="${e.photo}" alt="방문 사진">` : ''}
+        <div class="entry-date">${e.date}</div>
+      </div>`).join('');
+  }
+</script>
+</body>
+</html>
